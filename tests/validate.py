@@ -1,8 +1,12 @@
-"""Validate the shipped persona data and skill layout."""
+"""Validate the shipped persona data, skill layout and native pet."""
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from pet.visual import load_atlas  # noqa: E402
+
 CASE_STATUSES = {"not_run", "passed", "failed", "skipped"}
 
 
@@ -58,6 +62,12 @@ def main():
     for name in ("PERSONA.md", "BEHAVIOUR.md", "PHILOSOPHY.md"):
         require((ROOT / name).read_text(encoding="utf-8").strip() in skill_text,
                 f"skill is missing {name}")
+
+    try:
+        with load_atlas():
+            print("Native pet OK: valid manifest and 1536×1872 atlas")
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Validation failed: native pet: {error}") from error
 
     unrun = sum(case["status"] == "not_run" for case in cases)
     print(f"Structure OK: {len(approved)} approved, {len(rejected)} rejected, "

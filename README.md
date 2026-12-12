@@ -13,7 +13,7 @@ Independent community project for Codex and Claude Code.
 
 ![Paco's visual pet idling and jumping](pet/paco-preview.gif)
 
-[Download the visual pet ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/download/v0.3.1-beta.2/Paco-GrumpyDev-native-pet.zip)
+[Find the visual pet ZIP in Releases](https://github.com/yielderfarmer/GrumpyDev-public/releases)
 
 ```
  /\_/\
@@ -180,6 +180,7 @@ The standalone pet and status line use the name in the idle caption. Set it with
 ## Development
 
 ```
+python3 -m pip install -r requirements-dev.txt
 python3 -m unittest discover -s tests -v
 python3 tests/validate.py
 python3 persona/render.py --check
@@ -206,3 +207,7 @@ python -X utf8 examples/export.py --language es-ES --cynicism gentle --profanity
 ```
 
 Use `en` or `es-ES` for one language. Omit the language to export both. The filters set an upper limit, so `classic` also includes gentle examples. The export keeps the approval status, original dialogue and tone tags on each row. When writing from Windows PowerShell 5.1, pipe to `Set-Content -Encoding UTF8 paco-gentle.jsonl` to save UTF-8.
+
+### Release packages
+
+A pushed `v*` tag runs CI, verifies the pet preview, and publishes `Paco-GrumpyDev-native-pet.zip`, `paco-skill.zip` and `SHA256SUMS.txt` on its GitHub Release. Tags with a prerelease suffix publish as prereleases. Run `python package_release.py dist` to build the same packages locally.

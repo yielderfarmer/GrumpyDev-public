@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -24,6 +25,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
       - name: Check shell syntax
         shell: bash
         run: for f in install.sh pet/*.sh persona/*.sh; do bash -n "$f" || exit; done
@@ -33,6 +35,9 @@ jobs:
         run: |
           python -O tests/validate.py
           python persona/render.py --check
+      - name: Check reproducible pet preview
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: python pet/visual.py --check
   plugin:
     runs-on: ubuntu-latest
     steps:
