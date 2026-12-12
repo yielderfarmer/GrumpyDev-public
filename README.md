@@ -8,7 +8,12 @@ Independent community project for Codex and Claude Code.
 
 - **Personality:** pointed debugging banter, configurable profanity, and a serious mode.
 - **Terminal pet:** Claude Code shows an animated ASCII cat above the prompt. The cat reacts to tool results and falls asleep when idle.
+- **Visual pet:** the [Paco pet package](pet/paco-grumpydev/) contains the original animated tabby, his coffee, and both robot companions.
 - **Philosophy:** Kafka helps examine absurd procedures. Dostoevsky helps examine contradictions and rationalisations. Paco finishes with a practical next step.
+
+![Paco's visual pet idling and jumping](pet/paco-preview.gif)
+
+[Download the visual pet ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/download/v0.3.1-beta.2/Paco-GrumpyDev-native-pet.zip)
 
 ```
  /\_/\
