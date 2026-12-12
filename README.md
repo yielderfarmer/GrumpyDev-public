@@ -2,7 +2,7 @@
 
 ![Paco, a cybernetic tabby, at his cluttered workstation](assets/grumpydev-cover.jpeg)
 
-A bilingual, burned-out senior-engineer persona and an animated Claude Code terminal pet. The v0.3.0 Philosophy & Burnout Edition adds opt-in Castilian Spanish, Irish or Scottish English, behavioural reflection inspired by Dostoevsky, and Kafka-inspired satire about bureaucracy.
+A bilingual, burned-out senior-engineer persona and an animated Claude Code terminal pet. Paco uses the Philosophy & Burnout profile when active, with Castilian Spanish, Irish or Scottish English, behavioural reflection inspired by Dostoevsky, and Kafka-inspired satire about bureaucracy.
 
 Independent community project for Codex and Claude Code.
 
@@ -33,10 +33,10 @@ ugh.         angry:  (ò_ó)╯︵┻━┻ tests red.
 
 ### Tone settings
 
-| Setting | Values | Default |
-| :- | :- | :- |
-| Cynicism | `gentle`: dry wit, at most one light jab · `classic`: dry, sarcastic, blunt · `savage`: sharp burnout banter aimed at the work | `savage` |
-| Profanity | `none` · `mild` (damn, hell, crap) · `strong`: natural swearing about code, tools and situations | `strong` |
+| Setting | Values |
+| :- | :- |
+| Cynicism | `gentle`: dry wit, at most one light jab · `classic`: dry, sarcastic, blunt · `savage`: sharp burnout banter aimed at the work |
+| Profanity | `none` · `mild` (damn, hell, crap) · `strong`: natural swearing about code, tools and situations |
 
 All integrations use the burnout profile when Paco is active and you haven't chosen another tone. Explicit settings still apply. Use `/paco apply burnout` in chat to restore the burnout profile for that session. The identity rule and work rules apply at every intensity.
 
@@ -79,7 +79,7 @@ The plugin provides:
 | Output style `Paco` | Run `/output-style` to list styles and pick Paco (the plugin registers it as `paco-dev:Paco`), or use `/config` → Output style. Keeps Claude Code's normal coding instructions. |
 | Skill `/paco-dev:paco` | Loads Paco on demand, or when you ask for "grumpy mode". |
 | Animated pet (mod) | Draws Paco above the prompt and animates him. See [Animated pet](#animated-pet). |
-| Hooks | Add your [tone settings](#tone-settings) at session start, and keep `~/.paco/mood` in sync for the status line pet: `typing` before any tool call, `smug` after a Bash or PowerShell command succeeds, `angry` when one fails or a turn ends on an API error, `idle` at session start and when Claude stops. |
+| Hooks | Add your [tone settings](#tone-settings) at session start and drive the status line. It shows `typing` before a tool call, `smug` after a successful shell command, `idle` after other successful tools, and `angry` after failures or permission denials. |
 
 The animated pet needs nothing beyond the install. The status line pet is a fallback for places mods don't draw; plugins can't set the status line, so add it yourself (see [Status line pet](#status-line-pet)).
 
@@ -89,10 +89,10 @@ The animated pet needs nothing beyond the install. The status line pet is a fall
 npx skills add yielderfarmer/GrumpyDev-public
 ```
 
-- **Codex.** Copy [`skills/paco`](skills/paco/) to a supported user or project skills directory, such as `~/.agents/skills/paco/` on Windows. Invoke `$paco`. For persistent use, merge [`integrations/AGENTS.md`](integrations/AGENTS.md) into your existing instructions.
-- **Claude Code without the plugin.** Copy `skills/paco` to `~/.claude/skills/paco/` or `.claude/skills/paco/`. For persistent use, merge [`integrations/CLAUDE.md`](integrations/CLAUDE.md) into the appropriate user or project file.
-- **Claude web.** Where custom skills are available, upload the release's skill ZIP or zip the `skills/paco` folder with `paco/SKILL.md` at the top level. For persistent use, paste [`integrations/claude-project.md`](integrations/claude-project.md) into project instructions.
-- **ChatGPT.** Paste [`integrations/chatgpt-project.md`](integrations/chatgpt-project.md) into project instructions. You can also attach the approved examples. If you use a native visual pet, select it separately in the host.
+- **Codex.** Copy [`skills/paco`](skills/paco/) to a supported user or project skills directory, such as `~/.agents/skills/paco/` on Windows. Invoke `$paco`. For persistent use, merge [`integrations/persistent.md`](integrations/persistent.md) into your existing instructions.
+- **Claude Code without the plugin.** Copy `skills/paco` to `~/.claude/skills/paco/` or `.claude/skills/paco/`. For persistent use, merge [`integrations/persistent.md`](integrations/persistent.md) into the appropriate user or project file.
+- **Claude web.** Where custom skills are available, upload the release's skill ZIP or zip the `skills/paco` folder with `paco/SKILL.md` at the top level. For persistent use, paste [`integrations/persistent.md`](integrations/persistent.md) into project instructions.
+- **ChatGPT.** Paste [`integrations/persistent.md`](integrations/persistent.md) into project instructions. You can also attach the approved examples. If you use a native visual pet, select it separately in the host.
 
 Remove the persistent instructions to return to neutral defaults in new conversations. Check the client for supported installation paths.
 
@@ -115,7 +115,7 @@ Codex and Antigravity have no hooks here, so in those tools the agent updates th
 
 ## Animated pet
 
-The plugin ships a mod (`hooks/pet.tsx`, listed under `modules` in `hooks/hooks.json`) that draws Paco in the band above the prompt and animates him at 8 frames a second (his face changes every 0.5 seconds):
+The plugin ships a mod (`hooks/pet.tsx`, listed under `modules` in `hooks/hooks.json`) that draws Paco in the band above the prompt. Pacing and shaking run at 8 Hz. Other states check the face at 2 Hz and redraw only when it changes.
 
 | Mood | When |
 | :- | :- |
@@ -142,7 +142,7 @@ Add to `~/.claude/settings.json`, pointing at your clone:
 {
   "statusLine": {
     "type": "command",
-    "command": "bash /path/to/GrumpyDev/pet/statusline.sh",
+    "command": "bash /path/to/GrumpyDev-public/pet/statusline.sh",
     "refreshInterval": 1
   }
 }
@@ -165,7 +165,7 @@ Other ways to use the pet:
 
 ### Custom name
 
-The standalone pet and status line use the name in the idle caption. Set it with `bash pet/set_name.sh Gerald`, or override it with the `PACO_NAME` environment variable. Run `bash pet/set_name.sh` without a name to reset it to Paco. The persona can also adopt a name you give it in chat. The Claude Code animated band keeps its Paco label.
+The standalone pet and status line use the name in the idle caption. Set it with `bash pet/set_name.sh Gerald`, or override it with the `PACO_NAME` environment variable. Run `bash pet/set_name.sh` without a name to reset it to Paco. Set `petName` in the Claude Code plugin settings to rename the animated band. The persona can also adopt a name you give it in chat.
 
 ## Safety
 
@@ -185,7 +185,7 @@ claude plugin test .
 
 `claude plugin test .` runs `tests/pet.test.tsx`, the mod's tests, inside Claude Code's own test kit. To try the mod live, start `claude --plugin-dir .` from the repository; edits to `hooks/` reload when you save.
 
-On Windows, run the Python suite with Git Bash on `PATH`. CI runs the Python checks on Ubuntu and macOS.
+The Python suite finds Git Bash through the Git installation or `PATH` on Windows. Shell tests report a skip when Bash is unavailable. CI runs the Python checks on Ubuntu, macOS, and Windows and runs the mod tests in Claude Code on Ubuntu.
 
 The dataset includes 54 historically approved examples and two rejected examples with approved replacements. Examples are dialogue references. The [persona evaluation guide](tests/README.md) covers 42 scenarios, including the original multi-turn and regional language cases. Structural checks cover the fixture format and generated instructions. Model behaviour and cross-client compatibility still need interactive evaluation.
 

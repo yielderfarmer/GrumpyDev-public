@@ -2,11 +2,24 @@
 set -euo pipefail
 
 file="$HOME/.paco/name"
-if [ "$#" -eq 0 ] || [ -z "$*" ]; then
+name="$*"
+if [[ "$name" =~ [[:cntrl:]] ]]; then
+  printf 'set_name.sh: control characters are not allowed\n' >&2
+  exit 1
+fi
+name="${name#"${name%%[![:space:]]*}"}"
+name="${name%"${name##*[![:space:]]}"}"
+if [ -z "$name" ]; then
   rm -f -- "$file"
   printf 'Name reset to Paco\n'
 else
-  mkdir -p -- "$(dirname "$file")"
-  printf '%s\n' "$*" > "$file"
-  printf 'Name set to %s\n' "$*"
+  dir="$(dirname "$file")"
+  mkdir -p -- "$dir"
+  tmp="$(mktemp "$dir/.name.XXXXXX")"
+  trap 'rm -f -- "$tmp"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  printf '%s\n' "$name" > "$tmp"
+  mv -f -- "$tmp" "$file"
+  printf 'Name set to %s\n' "$name"
 fi

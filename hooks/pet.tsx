@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { PacoMood } from '../types'
 import { BAND_FRAME_SECONDS, DEFAULT_MOOD, EARS, FRAMES } from './frames'
@@ -7,7 +7,8 @@ import { BAND_FRAME_SECONDS, DEFAULT_MOOD, EARS, FRAMES } from './frames'
 // 8 ticks a second moves Paco smoothly; his face still changes every
 // BAND_FRAME_SECONDS. The terminal allows up to 30 band redraws a second.
 const TICK_MS = 125
-const TICKS_PER_FACE = Math.max(1, Math.round((BAND_FRAME_SECONDS * 1000) / TICK_MS))
+const FACE_MS = BAND_FRAME_SECONDS * 1000
+const TICKS_PER_FACE = Math.round(FACE_MS / TICK_MS)
 // Widest the lane Paco paces across while he works, in columns.
 const MAX_LANE = 24
 // How long smug or angry stays up after a tool result before Paco moves on.
@@ -19,17 +20,26 @@ const SHELLS = new Set(['Bash', 'PowerShell'])
 const mood = atom({ plugin: 'paco-dev', key: 'mood' } as const, DEFAULT_MOOD as PacoMood)
 const frame = atom({ plugin: 'paco-dev', key: 'frame' } as const, 0)
 
-// Module variables reset on a reload; the drawn mood and frame live in $.state.
-let isBusy = false
-let toolsRunning = 0
-let reaction: PacoMood | null = null
-let reactionUntil = 0
-let lastActivity = 0
+function newSession() {
+  return {
+    isBusy: false,
+    toolsRunning: 0,
+    reaction: null as PacoMood | null,
+    reactionUntil: 0,
+    lastActivity: 0,
+    mood: null as PacoMood | null,
+    moodSince: 0,
+    tick: 0,
+    timer: null as Timer | null,
+    pending: Promise.resolve(),
+  }
+}
+type Session = ReturnType<typeof newSession>
 
-function moodAt(now: number): PacoMood {
-  if (reaction && now < reactionUntil) return reaction
-  if (toolsRunning > 0 || isBusy) return 'typing'
-  if (now - lastActivity >= SLEEP_AFTER_MS) return 'sleeping'
+function moodAt(s: Session, now: number): PacoMood {
+  if (s.reaction && now < s.reactionUntil) return s.reaction
+  if (s.toolsRunning > 0 || s.isBusy) return 'typing'
+  if (now - s.lastActivity >= SLEEP_AFTER_MS) return 'sleeping'
   return 'idle'
 }
 
@@ -45,59 +55,109 @@ export function offsetAt(m: PacoMood, n: number, columns: number): number {
   return 0
 }
 
-async function refresh($: EngineInterface) {
-  const now = await $.clock.now()
-  const next = moodAt(now)
-  // Writing an unchanged value still redraws the band, so skip it.
-  if ((await read($, mood)) !== next) await update($, mood, () => next)
+function faceAt(m: PacoMood, tick: number) {
+  const frames = FRAMES[m] ?? FRAMES[DEFAULT_MOOD] ?? []
+  return frames[Math.floor(tick / TICKS_PER_FACE) % frames.length] ?? ['', '']
 }
 
-export const register: Register = on => {
+let session = newSession()
+
+function refresh($: EngineInterface, s: Session) {
+  // Tool hooks can finish out of order. Serialize state writes per session.
+  const pending = s.pending.then(async () => {
+    if (s !== session) return
+    s.timer?.cancel()
+    const now = await $.clock.now()
+    if (s !== session) return
+    const nextMood = moodAt(s, now)
+    const changed = s.mood !== nextMood
+    if (changed) {
+      s.mood = nextMood
+      s.moodSince = now
+      await update($, mood, () => nextMood)
+    }
+
+    const elapsed = now - s.moodSince
+    const moving = nextMood === 'typing' || nextMood === 'angry'
+    const tick = Math.floor(elapsed / TICK_MS)
+    const oldFace = faceAt(nextMood, s.tick)
+    const newFace = faceAt(nextMood, tick)
+    if (s !== session) return
+    if (changed || (moving && tick !== s.tick) ||
+        oldFace[0] !== newFace[0] || oldFace[1] !== newFace[1]) {
+      s.tick = tick
+      await update($, frame, () => tick)
+    }
+
+    const interval = moving ? TICK_MS : FACE_MS
+    let delay = interval - (elapsed % interval)
+    if (s.reaction && now < s.reactionUntil) {
+      delay = Math.min(delay, s.reactionUntil - now)
+    } else if (nextMood === 'idle') {
+      delay = Math.min(delay, s.lastActivity + SLEEP_AFTER_MS - now)
+    }
+    if (s === session) {
+      s.timer = $.clock.after(delay, () => { void refresh($, s).catch(() => {}) })
+    }
+  })
+  s.pending = pending.catch(() => {})
+  return pending
+}
+
+
+export const register: Register = (on, options) => {
+  const configuredName = typeof options.petName === 'string' ? options.petName.trim() : ''
+  const name = configuredName && !/[\p{C}\p{Zl}\p{Zp}]/u.test(configuredName)
+    ? configuredName.slice(0, 80)
+    : 'Paco'
   on('session.start', async ($, e, next) => {
-    lastActivity = await $.clock.now()
-    $.clock.every(TICK_MS, async () => {
-      await update($, frame, n => ((n ?? 0) + 1) % 1_000_000)
-      await refresh($)
-    })
-    await refresh($)
+    session.timer?.cancel()
+    const s = session = newSession()
+    s.lastActivity = await $.clock.now()
+    await refresh($, s)
     return next(e)
   })
 
   on('prompt.submit', async ($, e, next) => {
-    isBusy = true
-    lastActivity = await $.clock.now()
-    await refresh($)
+    const s = session
+    s.isBusy = true
+    s.lastActivity = await $.clock.now()
+    await refresh($, s)
     return next(e)
   })
 
   on('tool.call', async ($, e, next) => {
-    toolsRunning += 1
-    lastActivity = await $.clock.now()
-    await refresh($)
+    const s = session
+    s.toolsRunning += 1
+    s.lastActivity = await $.clock.now()
+    await refresh($, s)
     try {
       const ran = await next(e)
-      const hasFailed = ran.deny !== undefined || ran.isError === true
-      if (hasFailed) {
-        reaction = 'angry'
+      if (ran.deny !== undefined || ran.isError === true) {
+        s.reaction = 'angry'
+        s.reactionUntil = (await $.clock.now()) + REACTION_MS
       } else if (SHELLS.has(String(e.tool))) {
-        reaction = 'smug'
-      }
-      if (hasFailed || SHELLS.has(String(e.tool))) {
-        reactionUntil = (await $.clock.now()) + REACTION_MS
+        s.reaction = 'smug'
+        s.reactionUntil = (await $.clock.now()) + REACTION_MS
       }
       return ran
+    } catch (error) {
+      s.reaction = 'angry'
+      s.reactionUntil = (await $.clock.now()) + REACTION_MS
+      throw error
     } finally {
-      toolsRunning = Math.max(0, toolsRunning - 1)
-      lastActivity = await $.clock.now()
-      await refresh($)
+      s.toolsRunning = Math.max(0, s.toolsRunning - 1)
+      s.lastActivity = await $.clock.now()
+      await refresh($, s)
     }
   })
 
   on('turn.complete', async ($, e, next) => {
-    isBusy = false
-    toolsRunning = 0
-    lastActivity = await $.clock.now()
-    await refresh($)
+    const s = session
+    s.isBusy = false
+    s.toolsRunning = 0
+    s.lastActivity = await $.clock.now()
+    await refresh($, s)
     return next(e)
   })
 
@@ -106,9 +166,7 @@ export const register: Register = on => {
 
     const m = await read($, mood)
     const n = await read($, frame)
-    const frames = FRAMES[m] ?? FRAMES[DEFAULT_MOOD] ?? []
-    const i = Math.floor(n / TICKS_PER_FACE) % Math.max(frames.length, 1)
-    const [face, caption] = frames[i] ?? ['', '']
+    const [face, caption] = faceAt(m, n)
     const pad = ' '.repeat(offsetAt(m, n, e.props.bodyColumns))
     const { Box, Text } = $.ui.resolve(e)
 
@@ -116,7 +174,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         <Text mono wrap="truncate">{pad}{EARS}</Text>
         <Text mono wrap="truncate">
-          {pad}{face} <Text dimColor>Paco: {caption}</Text>
+          {pad}{face} <Text dimColor>{name}: {caption}</Text>
         </Text>
       </Box>
     )

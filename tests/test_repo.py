@@ -1,5 +1,4 @@
 """Tests for the plugin hooks, install.sh and persona files."""
-import filecmp
 import json
 import os
 import shlex
@@ -7,6 +6,8 @@ import re
 import subprocess
 import tempfile
 import unittest
+
+from bash_support import BASH
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,7 +28,9 @@ EXPECTED_MOODS = {
     ("SessionStart", None): "idle",
     ("PreToolUse", "*"): "typing",
     ("PostToolUse", "Bash|PowerShell"): "smug",
-    ("PostToolUseFailure", "Bash|PowerShell"): "angry",
+    ("PostToolUse", "^(?!(?:Bash|PowerShell)$).+$"): "idle",
+    ("PostToolUseFailure", "*"): "angry",
+    ("PermissionDenied", "*"): "angry",
     ("Stop", None): "idle",
     ("StopFailure", None): "angry",
 }
@@ -85,12 +88,13 @@ class HooksTest(unittest.TestCase):
             config = json.load(file)
         self.assertEqual(plugin["version"], config["version"])
         self.assertEqual(
-            {name: option["default"] for name, option in options.items()},
+            {name: options[name]["default"] for name in config["tone_defaults"]},
             config["tone_defaults"],
         )
         self.assertEqual(options["cynicism"]["options"], ["gentle", "classic", "savage"])
         self.assertEqual(options["profanity"]["options"], ["none", "mild", "strong"])
 
+    @unittest.skipUnless(BASH, "Bash is required for command hooks")
     def test_hooks_run_like_claude_code(self):
         """Run each hook in bash as Claude Code's shell form does, with event JSON on stdin."""
         with tempfile.TemporaryDirectory() as home:
@@ -101,7 +105,7 @@ class HooksTest(unittest.TestCase):
                         args = [a.replace("${CLAUDE_PLUGIN_ROOT}", ROOT) for a in hook_argv(hook)[1:]]
                         payload = json.dumps({"hook_event_name": event, "tool_name": "Bash"})
                         r = subprocess.run(
-                            ["bash", "-c", hook["command"]], input=payload, text=True,
+                            [BASH, "-c", hook["command"]], input=payload, text=True,
                             capture_output=True, timeout=hook["timeout"],
                             env=dict(os.environ, HOME=home, CLAUDE_PLUGIN_ROOT=ROOT),
                         )
@@ -116,13 +120,40 @@ class HooksTest(unittest.TestCase):
                             self.assertIn("Profanity: strong", r.stdout)
 
 
+@unittest.skipUnless(BASH, "Bash is required for installer tests")
 class InstallTest(unittest.TestCase):
+    def test_bad_markers_leave_both_files_untouched(self):
+        for args in ([], ["--uninstall"]):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as home:
+                codex = os.path.join(home, ".codex")
+                gemini = os.path.join(home, ".gemini")
+                os.mkdir(codex)
+                os.mkdir(gemini)
+                first = os.path.join(codex, "AGENTS.md")
+                second = os.path.join(gemini, "GEMINI.md")
+                for path, content in (
+                    (first, b"<!-- paco-dev:start -->\nold\n<!-- paco-dev:end -->\n"),
+                    (second, b"<!-- paco-dev:start -->\nkeep these user instructions\n"),
+                ):
+                    with open(path, "wb") as file:
+                        file.write(content)
+                before = self.snapshot(home)
+                env = dict(os.environ, HOME=home)
+                env.pop("CODEX_HOME", None)
+                result = subprocess.run(
+                    [BASH, os.path.join(ROOT, "install.sh"), *args],
+                    capture_output=True, text=True, env=env, timeout=30,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("markers", result.stderr)
+                self.assertEqual(self.snapshot(home), before)
+
     def run_install(self, home, *args, extra_env=None):
         env = dict(os.environ, HOME=home)
         env.pop("CODEX_HOME", None)
         env.update(extra_env or {})
         r = subprocess.run(
-            ["bash", os.path.join(ROOT, "install.sh"), *args],
+            [BASH, os.path.join(ROOT, "install.sh"), *args],
             capture_output=True, text=True, env=env, timeout=30,
         )
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -211,7 +242,7 @@ class InstallTest(unittest.TestCase):
     def test_rejects_bad_tone_values(self):
         with tempfile.TemporaryDirectory() as home:
             r = subprocess.run(
-                ["bash", os.path.join(ROOT, "install.sh"), "--cynicism", "cruel"],
+                [BASH, os.path.join(ROOT, "install.sh"), "--cynicism", "cruel"],
                 capture_output=True, text=True, env=dict(os.environ, HOME=home), timeout=30,
             )
             self.assertEqual(r.returncode, 2)
@@ -240,12 +271,13 @@ class InstallTest(unittest.TestCase):
 
 def run_tone(*args, env=None):
     return subprocess.run(
-        ["bash", os.path.join(ROOT, "persona", "tone.sh"), *args],
+        [BASH, os.path.join(ROOT, "persona", "tone.sh"), *args],
         capture_output=True, text=True, timeout=30,
         env=dict(os.environ, **(env or {})),
     )
 
 
+@unittest.skipUnless(BASH, "Bash is required for tone tests")
 class ToneTest(unittest.TestCase):
     def test_defaults_match_burnout_persona(self):
         for args in ((), ("", ""), ("${user_config.cynicism}", "${user_config.profanity}")):

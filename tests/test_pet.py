@@ -6,6 +6,9 @@ import tempfile
 import time
 import unittest
 import unittest.mock
+from pathlib import Path
+
+from bash_support import BASH
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PET = os.path.join(ROOT, "pet")
@@ -118,6 +121,9 @@ class ReadMoodTest(TempDirCase):
             self.assertEqual(paco.read_mood(), "smug")
         with unittest.mock.patch.dict(os.environ, {"PACO_SLEEP_AFTER": "soon"}):
             self.assertEqual(paco.sleep_after(), paco.DEFAULT_SLEEP_AFTER)
+        for invalid in ("nan", "inf", "-inf"):
+            with unittest.mock.patch.dict(os.environ, PACO_SLEEP_AFTER=invalid):
+                self.assertEqual(paco.sleep_after(), paco.DEFAULT_SLEEP_AFTER)
 
 
 class FrameCyclingTest(unittest.TestCase):
@@ -161,6 +167,7 @@ class WidthTest(unittest.TestCase):
         self.assertEqual(paco.display_width("益"), 2)
         self.assertEqual(paco.display_width("︵"), 2)
         self.assertEqual(paco.display_width("é"), 1)
+        self.assertEqual(paco.display_width("x\u200d\ufe0f"), 1)
 
     def test_truncate(self):
         self.assertEqual(paco.truncate("hello", 10), "hello")
@@ -202,6 +209,10 @@ class StatuslineTest(unittest.TestCase):
 
 class ScriptsTest(TempDirCase):
     def run_script(self, args, cols="80", stdin="{}", extra_env=None):
+        if args[0] == "bash":
+            if not BASH:
+                self.skipTest("Bash is required for this shell integration test")
+            args = [BASH, *args[1:]]
         env = dict(os.environ, HOME=self.tmp, COLUMNS=cols, PACO_SLEEP_AFTER="0")
         env.pop("PACO_MOOD_FILE", None)
         env.update(extra_env or {})
@@ -235,11 +246,51 @@ class ScriptsTest(TempDirCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(r.stdout.strip(), [f"{f} {c}" for f, c in frames.FRAMES["smug"]])
 
+    def test_tiny_statusline_writes_no_bytes(self):
+        r = self.run_script([sys.executable, os.path.join(PET, "paco.py"), "--statusline"], cols="5")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "")
+
+    def test_statusline_falls_back_when_python3_does_not_run(self):
+        stub = Path(self.tmp) / "python3"
+        stub.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8", newline="\n")
+        stub.chmod(0o755)
+        invocation = (
+            'dir="$1"; if command -v cygpath >/dev/null; then dir="$(cygpath -u "$dir")"; fi; '
+            'export PATH="$dir:$PATH"; bash "$2"'
+        )
+        r = self.run_script(
+            ["bash", "-c", invocation, "test-python-fallback", self.tmp,
+             os.path.join(PET, "statusline.sh")]
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Paco:", r.stdout)
+
+    def test_set_name_rejects_controls_and_resets_whitespace(self):
+        command = ["bash", os.path.join(PET, "set_name.sh")]
+        name_file = os.path.join(self.tmp, ".paco", "name")
+        self.assertEqual(self.run_script([*command, "  Gerald  "]).returncode, 0)
+        with open(name_file, encoding="utf-8") as file:
+            self.assertEqual(file.read(), "Gerald\n")
+        # Generate the characters inside Bash so Windows argument conversion
+        # cannot strip embedded tabs or line breaks before the script sees them.
+        for escape, bad in ((r"\033", "A\x1bB"), (r"\n", "A\nB"), (r"\t", "A\tB")):
+            with self.subTest(escape=escape):
+                shell = f"""bash "$1" $'A{escape}B'"""
+                result = self.run_script(["bash", "-c", shell, "test-name", command[1]])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(bad, result.stdout + result.stderr)
+        with open(name_file, encoding="utf-8") as file:
+            self.assertEqual(file.read(), "Gerald\n")
+        self.assertEqual(self.run_script([*command, "   "]).returncode, 0)
+        self.assertFalse(os.path.exists(name_file))
+
+    @unittest.skipUnless(BASH, "Bash is required for the status line")
     def test_statusline_script_without_columns(self):
         env = dict(os.environ, HOME=self.tmp)
         env.pop("COLUMNS", None)
         r = subprocess.run(
-            ["bash", os.path.join(PET, "statusline.sh")],
+            [BASH, os.path.join(PET, "statusline.sh")],
             input="{}", capture_output=True, text=True, env=env, timeout=30,
         )
         self.assertEqual(r.returncode, 0, r.stderr)
