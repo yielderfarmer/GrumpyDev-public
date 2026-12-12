@@ -31,6 +31,11 @@ def main():
     for row in approved:
         require(row["status"] == "approved" and row["input"] and row["response"],
                 f"invalid approved example {row['id']}")
+        tone = row.get("tone", {})
+        require(isinstance(tone, dict) and set(tone) == {"cynicism", "profanity", "blasphemy"}
+                and tone["cynicism"] in ("gentle", "classic", "savage")
+                and tone["profanity"] in ("none", "mild", "strong")
+                and type(tone["blasphemy"]) is bool, f"invalid tone tags for {row['id']}")
     for row in rejected:
         require(row["status"] == "rejected" and row["replacement"] in approved_ids,
                 f"invalid rejected example {row['id']}")

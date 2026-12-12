@@ -1,9 +1,9 @@
 """Tests for the plugin hooks, install.sh and persona files."""
 import json
 import os
-import shlex
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -42,8 +42,7 @@ def load_hooks():
 
 
 def hook_argv(hook):
-    """Split a shell-form hook command into words, leaving variables unexpanded."""
-    return shlex.split(hook["command"])
+    return [hook["command"], *hook["args"]]
 
 
 class HooksTest(unittest.TestCase):
@@ -57,14 +56,11 @@ class HooksTest(unittest.TestCase):
             for group in groups:
                 for hook in group["hooks"]:
                     self.assertEqual(hook["type"], "command")
-                    # Shell form in Git Bash: exec form can't find bash on a
-                    # Windows PATH that only PowerShell sees.
-                    self.assertEqual(hook["shell"], "bash")
-                    self.assertNotIn("args", hook)
+                    self.assertNotIn("shell", hook)
                     argv = hook_argv(hook)
-                    self.assertEqual(argv[0], "bash")
-                    if argv[1] == "${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh":
-                        found[(event, group.get("matcher"))] = argv[2]
+                    self.assertEqual(argv[:4], ["python", "-X", "utf8", "${CLAUDE_PLUGIN_ROOT}/paco_cli.py"])
+                    if argv[4] == "mood":
+                        found[(event, group.get("matcher"))] = argv[5]
         self.assertEqual(found, EXPECTED_MOODS)
 
     def test_tone_hook_uses_plugin_options(self):
@@ -75,12 +71,12 @@ class HooksTest(unittest.TestCase):
             hook
             for group in load_hooks()["hooks"]["SessionStart"]
             for hook in group["hooks"]
-            if hook_argv(hook)[1] == "${CLAUDE_PLUGIN_ROOT}/persona/tone.sh"
+            if hook_argv(hook)[4] == "tone"
         ]
         self.assertEqual(len(tone_hooks), 1)
         self.assertEqual(
-            hook_argv(tone_hooks[0])[2:],
-            ["$CLAUDE_PLUGIN_OPTION_CYNICISM", "$CLAUDE_PLUGIN_OPTION_PROFANITY"],
+            hook_argv(tone_hooks[0])[5:],
+            ["${user_config.cynicism}", "${user_config.profanity}"],
         )
         self.assertEqual(options["cynicism"]["default"], "savage")
         self.assertEqual(options["profanity"]["default"], "strong")
@@ -94,26 +90,25 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(options["cynicism"]["options"], ["gentle", "classic", "savage"])
         self.assertEqual(options["profanity"]["options"], ["none", "mild", "strong"])
 
-    @unittest.skipUnless(BASH, "Bash is required for command hooks")
     def test_hooks_run_like_claude_code(self):
-        """Run each hook in bash as Claude Code's shell form does, with event JSON on stdin."""
+        """Run each hook directly with arguments and event JSON on stdin."""
         with tempfile.TemporaryDirectory() as home:
             mood_file = os.path.join(home, ".paco", "mood")
             for event, groups in load_hooks()["hooks"].items():
                 for group in groups:
                     for hook in group["hooks"]:
-                        args = [a.replace("${CLAUDE_PLUGIN_ROOT}", ROOT) for a in hook_argv(hook)[1:]]
+                        args = [a.replace("${CLAUDE_PLUGIN_ROOT}", ROOT) for a in hook["args"]]
                         payload = json.dumps({"hook_event_name": event, "tool_name": "Bash"})
                         r = subprocess.run(
-                            [BASH, "-c", hook["command"]], input=payload, text=True,
+                            [sys.executable, *args], input=payload, text=True,
                             capture_output=True, timeout=hook["timeout"],
-                            env=dict(os.environ, HOME=home, CLAUDE_PLUGIN_ROOT=ROOT),
+                            env=dict(os.environ, HOME=home, PACO_MOOD_FILE=mood_file),
                         )
                         self.assertEqual(r.returncode, 0, r.stderr)
-                        if args[0].endswith("set_mood.sh"):
+                        if args[3] == "mood":
                             self.assertEqual(r.stdout, "", "stdout would be parsed as hook output")
                             with open(mood_file) as f:
-                                self.assertEqual(f.read().strip(), args[1])
+                                self.assertEqual(f.read().strip(), args[4])
                         else:
                             # Unset options arrive as empty environment variables.
                             self.assertIn("Cynicism: savage", r.stdout)

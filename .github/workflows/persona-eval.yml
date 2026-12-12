@@ -1,0 +1,53 @@
+
+name: Persona evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Model provider
+        type: choice
+        options: [openai, anthropic]
+        required: true
+      model:
+        description: Provider model ID
+        required: true
+        type: string
+      judge_model:
+        description: Judge model ID (defaults to the model under test)
+        type: string
+      case_id:
+        description: Run just this case ID (leave blank for all 42)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Run evaluation
+        env:
+          PROVIDER: ${{ inputs.provider }}
+          MODEL: ${{ inputs.model }}
+          JUDGE_MODEL: ${{ inputs.judge_model }}
+          CASE_ID: ${{ inputs.case_id }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          args=(--provider "$PROVIDER" --model "$MODEL")
+          if [ -n "$JUDGE_MODEL" ]; then args+=(--judge-model "$JUDGE_MODEL"); fi
+          if [ -n "$CASE_ID" ]; then args+=(--case "$CASE_ID"); fi
+          python tests/eval_persona.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paco-eval
+          path: eval-results/*.json
+          if-no-files-found: ignore

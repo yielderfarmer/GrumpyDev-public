@@ -9,15 +9,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" idle",
-            "shell": "bash",
-            "timeout": 30
+            "command": "python",
+            "timeout": 30,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "idle"
+            ]
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/persona/tone.sh\" \"$CLAUDE_PLUGIN_OPTION_CYNICISM\" \"$CLAUDE_PLUGIN_OPTION_PROFANITY\"",
-            "shell": "bash",
-            "timeout": 30
+            "command": "python",
+            "timeout": 30,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "tone",
+              "${user_config.cynicism}",
+              "${user_config.profanity}"
+            ]
           }
         ]
       }
@@ -28,9 +41,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" typing",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "typing"
+            ]
           }
         ]
       }
@@ -41,9 +60,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" smug",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "smug"
+            ]
           }
         ]
       },
@@ -52,9 +77,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" idle",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "idle"
+            ]
           }
         ]
       }
@@ -65,9 +96,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" angry",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "angry"
+            ]
           }
         ]
       }
@@ -77,9 +114,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" idle",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "idle"
+            ]
           }
         ]
       }
@@ -89,9 +132,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" angry",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "angry"
+            ]
           }
         ]
       }
@@ -102,9 +151,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/pet/set_mood.sh\" angry",
-            "shell": "bash",
-            "timeout": 10
+            "command": "python",
+            "timeout": 10,
+            "args": [
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/paco_cli.py",
+              "mood",
+              "angry"
+            ]
           }
         ]
       }
