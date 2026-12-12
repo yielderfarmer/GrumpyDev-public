@@ -9,7 +9,11 @@ if command -v cygpath >/dev/null 2>&1; then
     export CODEX_HOME
   fi
   if [ -n "${PACO_MOOD_FILE:-}" ]; then
-    PACO_MOOD_FILE="$(cygpath -aw "$PACO_MOOD_FILE")"
+    # Keep an already-native path, even if it is unwritable.
+    case "$PACO_MOOD_FILE" in
+      //*) ;;
+      /*) PACO_MOOD_FILE="$(cygpath -aw "$PACO_MOOD_FILE" 2>/dev/null)" || exit 0 ;;
+    esac
     export PACO_MOOD_FILE
   fi
 fi
