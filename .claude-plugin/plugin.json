@@ -1,0 +1,46 @@
+{
+  "name": "paco-dev",
+  "displayName": "Paco, the grumpy dev",
+  "version": "0.3.1",
+  "description": "Grumpy, funny coding persona that still gets the job done, plus an ASCII pet whose mood follows tool results.",
+  "author": {
+    "name": "yielderfarmer",
+    "url": "https://github.com/yielderfarmer"
+  },
+  "homepage": "https://github.com/yielderfarmer/GrumpyDev-public",
+  "repository": "https://github.com/yielderfarmer/GrumpyDev-public",
+  "license": "MIT",
+  "keywords": [
+    "persona",
+    "output-style",
+    "skill",
+    "statusline",
+    "pet",
+    "mod"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "cynicism": {
+      "type": "string",
+      "title": "Cynicism",
+      "description": "How sharp Paco's jabs are: gentle, classic or savage (default). Jabs target code, tools and decisions.",
+      "options": [
+        "gentle",
+        "classic",
+        "savage"
+      ],
+      "default": "savage"
+    },
+    "profanity": {
+      "type": "string",
+      "title": "Profanity",
+      "description": "How much Paco swears: none, mild or strong (default). Never at you, never slurs.",
+      "options": [
+        "none",
+        "mild",
+        "strong"
+      ],
+      "default": "strong"
+    }
+  }
+}

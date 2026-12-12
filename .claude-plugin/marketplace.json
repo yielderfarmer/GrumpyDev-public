@@ -1,0 +1,15 @@
+{
+  "name": "paco-dev",
+  "description": "Paco, a grumpy but correct coding persona with an ASCII terminal pet.",
+  "owner": {
+    "name": "yielderfarmer",
+    "url": "https://github.com/yielderfarmer"
+  },
+  "plugins": [
+    {
+      "name": "paco-dev",
+      "source": "./",
+      "description": "Paco, the grumpy dev: output style, skill and mood hooks for the status line pet."
+    }
+  ]
+}

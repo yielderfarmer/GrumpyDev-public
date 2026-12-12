@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check shell syntax
+        run: for f in install.sh pet/*.sh; do bash -n "$f"; done
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate Paco fixtures and generated instructions
+        run: |
+          python tests/validate.py
+          python persona/render.py --check
