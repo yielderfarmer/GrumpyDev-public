@@ -49,11 +49,13 @@ class NativeTest(unittest.TestCase):
     def test_powershell_entry_point(self):
         with tempfile.TemporaryDirectory() as home:
             env = dict(os.environ, HOME=home, CODEX_HOME=str(Path(home, ".codex")), PYTHONUTF8="1")
+            env["PATH"] = os.pathsep.join((home, str(Path(sys.executable).parent), env["PATH"]))
             shell = [shutil.which("pwsh"), "-NoProfile", "-File", ROOT / "install.ps1"]
             result = subprocess.run([*shell, "--profanity", "none"], env=env, encoding="utf-8",
                                     capture_output=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             path = Path(home, ".codex", "AGENTS.md")
+            self.assertTrue(path.is_file(), result.stdout + result.stderr)
             self.assertIn("Profanity: none.", path.read_text(encoding="utf-8"))
             result = subprocess.run([*shell, "--uninstall"], env=env, encoding="utf-8",
                                     capture_output=True, timeout=30)

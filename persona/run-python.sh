@@ -1,11 +1,17 @@
-
 #!/usr/bin/env bash
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 if command -v cygpath >/dev/null 2>&1; then
-  export HOME="$(cygpath -aw "$HOME")"
-  if [ -n "${CODEX_HOME:-}" ]; then export CODEX_HOME="$(cygpath -aw "$CODEX_HOME")"; fi
-  if [ -n "${PACO_MOOD_FILE:-}" ]; then export PACO_MOOD_FILE="$(cygpath -aw "$PACO_MOOD_FILE")"; fi
+  HOME="$(cygpath -aw "$HOME")"
+  export HOME
+  if [ -n "${CODEX_HOME:-}" ]; then
+    CODEX_HOME="$(cygpath -aw "$CODEX_HOME")"
+    export CODEX_HOME
+  fi
+  if [ -n "${PACO_MOOD_FILE:-}" ]; then
+    PACO_MOOD_FILE="$(cygpath -aw "$PACO_MOOD_FILE")"
+    export PACO_MOOD_FILE
+  fi
 fi
 for py in python3 python; do
   candidate="$(command -v "$py")" || continue
