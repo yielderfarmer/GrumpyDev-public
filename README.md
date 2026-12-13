@@ -81,7 +81,7 @@ The plugin provides:
 | Animated pet (mod) | Draws Paco above the prompt and animates him. See [Animated pet](#animated-pet). |
 | Hooks | Add your [tone settings](#tone-settings) at session start and drive the status line. It shows `typing` before a tool call, `smug` after a successful shell command, `idle` after other successful tools, and `angry` after failures or permission denials. |
 
-The animated pet runs in Claude Code after install. The mood-file and tone hooks need Python 3.11 or later available as `python` on the path Claude Code sees. They run it directly on Windows, macOS and Linux. See the [Claude Code hook documentation](https://code.claude.com/docs/en/hooks#command-hook-fields). The status line pet is a fallback for places mods don't draw; plugins can't set the status line, so add it yourself (see [Status line pet](#status-line-pet)).
+The animated pet runs in Claude Code after install. The mood-file and tone hooks need Python 3.11 or later. They look for `python3` or `python` in Bash and support native PowerShell with `python.exe`, `python3.exe` or the `py` launcher. The Windows lookup skips Microsoft Store aliases. See the [Claude Code hook documentation](https://code.claude.com/docs/en/hooks#command-hook-fields). The status line pet is a fallback for places mods don't draw; plugins can't set the status line, so add it yourself (see [Status line pet](#status-line-pet)).
 
 ### Standalone skills and project instructions
 
@@ -129,7 +129,7 @@ The plugin ships a mod (`hooks/pet.tsx`, listed under `modules` in `hooks/hooks.
 
 Requirements and where it shows:
 
-- Claude Code v2.1.287 or later in a terminal (including editor terminals and JetBrains), or the Desktop app's Code tab v2.1.286 or later. The VS Code chat panel needs extension v2.1.299 or later.
+- The command hooks require Claude Code v2.1.295 or later. The animated band runs on Claude Code v2.1.287 or later in a terminal (including editor terminals and JetBrains), or the Desktop app's Code tab v2.1.286 or later. The VS Code chat panel needs extension v2.1.299 or later.
 - `claude -p` and the Agent SDK run the mod's hooks but draw nothing.
 - Remote Control draws it in the terminal on the machine running the session. Cloud sessions draw it only sometimes; Desktop sessions in WSL or over SSH don't run it.
 - Collapse the band with its `[-]` mark if you want it out of the way.
@@ -144,7 +144,7 @@ Add to `~/.claude/settings.json`, pointing at your clone:
 {
   "statusLine": {
     "type": "command",
-    "command": "python -X utf8 \"/path/to/GrumpyDev-public/pet/paco.py\" --statusline",
+    "command": "python3 -X utf8 \"/path/to/GrumpyDev-public/pet/paco.py\" --statusline",
     "refreshInterval": 1
   }
 }
@@ -152,7 +152,7 @@ Add to `~/.claude/settings.json`, pointing at your clone:
 
 `refreshInterval` re-runs the script every second so the pet blinks and falls asleep while the session is quiet. Leave it out to update only when Claude Code redraws the status line.
 
-On Windows, use a quoted absolute path with forward slashes, such as `D:/Projects/GrumpyDev-public/pet/paco.py`.
+On Windows, use your installed `python` or `py -3` in place of `python3` and a quoted absolute path with forward slashes, such as `D:/Projects/GrumpyDev-public/pet/paco.py`.
 
 The pet fits itself to the terminal width: on narrow terminals it drops the caption, then the face.
 

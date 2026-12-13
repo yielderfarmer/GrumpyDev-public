@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { BAND_FRAME_SECONDS, FRAMES } from '../hooks/frames'
+import { animationTime, register } from '../hooks/pet'
 
 const BAND = {
   plugin: 'paco-dev',
@@ -117,6 +118,18 @@ test('starting again clears a previous angry reaction', async ($, on) => {
   expect(faces('angry')).toContain(await shownFace($))
   await $.session.start(start)
   expect(faces('idle')).toContain(await shownFace($))
+})
+
+test('the band registers without configured options', () => {
+  const events: string[] = []
+  register(((event: string) => { events.push(event) }) as Parameters<typeof register>[0],
+    undefined as unknown as Parameters<typeof register>[1])
+  expect(events).toContain('ui.render')
+})
+
+test('a clock rollback keeps animation time and its frame index nonnegative', () => {
+  expect(animationTime(1000, 2000)).toEqual({ elapsed: 0, tick: 0 })
+  expect(animationTime(2250, 2000)).toEqual({ elapsed: 250, tick: 2 })
 })
 
 test('the band uses the configured pet name', { options: { petName: '  Gerald  ' } }, async ($, on) => {

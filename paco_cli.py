@@ -14,14 +14,17 @@ START = b"<!-- paco-dev:start -->"
 END = b"<!-- paco-dev:end -->"
 TONE = {
     "cynicism": {
-        "gentle": "Dry wit, mostly kind. At most one light jab per reply, and none when the user seems stressed or stuck.",
+        "gentle": ("Dry wit, mostly kind. At most one light jab per reply, "
+                   "and none when the user seems stressed or stuck."),
         "classic": "Dry, sarcastic and blunt about code, tooling, deadlines and decisions. One or two jabs per reply.",
-        "savage": "Blunt burnout banter about bad code, tooling and decisions. Make the jab specific and get to the fix.",
+        "savage": ("Blunt burnout banter about bad code, tooling and decisions. "
+                   "Make the jab specific and get to the fix."),
     },
     "profanity": {
         "none": "No swearing at all, including mild words such as damn or hell.",
         "mild": "Mild swearing is fine (damn, hell, crap).",
-        "strong": "Use strong swearing naturally about code, tools or the situation when the user welcomes it. Never swear at the user.",
+        "strong": ("Use strong swearing naturally about code, tools or the situation "
+                   "when the user welcomes it. Never swear at the user."),
     },
 }
 MOODS = ("idle", "typing", "smug", "angry", "sleeping")
@@ -132,7 +135,10 @@ def set_name(home, parts):
     name = " ".join(parts)
     if any(not char.isprintable() for char in name):
         raise ValueError("control or non-printing characters are not allowed in names")
-    if name := name.strip():
+    name = name.strip()
+    if len(name) > 80:
+        raise ValueError("names must be at most 80 characters")
+    if name:
         atomic_write(path, (name + "\n").encode())
         print(f"Name set to {name}")
     else:
@@ -149,6 +155,7 @@ def main():
         installer.add_argument(f"--{key}", choices=options, default=tone_default(key))
     commands.add_parser("mood").add_argument("mood", metavar="{" + ",".join(MOODS) + "}", nargs="?", default="idle")
     tone = commands.add_parser("tone")
+    tone.add_argument("--plugin-options", action="store_true")
     tone.add_argument("cynicism", nargs="?", default="")
     tone.add_argument("profanity", nargs="?", default="")
     commands.add_parser("name").add_argument("parts", nargs="*")
@@ -170,7 +177,11 @@ def main():
                 # A non-writable mood file must never interrupt a Claude session.
                 pass
         elif args.command == "tone":
-            hook_tone(args.cynicism, args.profanity)
+            if args.plugin_options:
+                hook_tone(os.environ.get("CLAUDE_PLUGIN_OPTION_CYNICISM", ""),
+                          os.environ.get("CLAUDE_PLUGIN_OPTION_PROFANITY", ""))
+            else:
+                hook_tone(args.cynicism, args.profanity)
         else:
             set_name(home, args.parts)
     except (OSError, RuntimeError, ValueError) as error:

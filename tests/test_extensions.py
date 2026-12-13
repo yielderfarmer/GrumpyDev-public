@@ -45,22 +45,41 @@ class NativeTest(unittest.TestCase):
             self.assertEqual(agents.read_bytes(), original)
             self.assertEqual(gemini.read_bytes(), original)
 
-    @unittest.skipUnless(os.name == "nt" and shutil.which("pwsh"), "Requires PowerShell on Windows")
+    @unittest.skipUnless(os.name == "nt" and (shutil.which("pwsh") or shutil.which("powershell")),
+                         "Requires PowerShell on Windows")
     def test_powershell_entry_point(self):
+        for name in ("pwsh", "powershell"):
+            if not (executable := shutil.which(name)):
+                continue
+            with self.subTest(shell=name):
+                with tempfile.TemporaryDirectory() as home:
+                    env = dict(os.environ, HOME=home, CODEX_HOME=str(Path(home, ".codex")), PYTHONUTF8="1")
+                    env["PATH"] = os.pathsep.join((home, str(Path(sys.executable).parent), env["PATH"]))
+                    # Permit the repository's local script in this test process only.
+                    shell = [
+                        executable, "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", ROOT / "install.ps1",
+                    ]
+                    result = subprocess.run([*shell, "--profanity", "none"], env=env, encoding="utf-8",
+                                            capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    path = Path(home, ".codex", "AGENTS.md")
+                    self.assertTrue(path.is_file(), result.stdout + result.stderr)
+                    self.assertIn("Profanity: none.", path.read_text(encoding="utf-8"))
+                    result = subprocess.run([*shell, "--uninstall"], env=env, encoding="utf-8",
+                                            capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(path.read_bytes(), b"")
+
+    def test_name_limit_preserves_saved_name(self):
         with tempfile.TemporaryDirectory() as home:
-            env = dict(os.environ, HOME=home, CODEX_HOME=str(Path(home, ".codex")), PYTHONUTF8="1")
-            env["PATH"] = os.pathsep.join((home, str(Path(sys.executable).parent), env["PATH"]))
-            shell = [shutil.which("pwsh"), "-NoProfile", "-File", ROOT / "install.ps1"]
-            result = subprocess.run([*shell, "--profanity", "none"], env=env, encoding="utf-8",
-                                    capture_output=True, timeout=30)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            path = Path(home, ".codex", "AGENTS.md")
-            self.assertTrue(path.is_file(), result.stdout + result.stderr)
-            self.assertIn("Profanity: none.", path.read_text(encoding="utf-8"))
-            result = subprocess.run([*shell, "--uninstall"], env=env, encoding="utf-8",
-                                    capture_output=True, timeout=30)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(path.read_bytes(), b"")
+            env = {"HOME": home}
+            name = "🐈" * 80
+            self.assertEqual(run_python("paco_cli.py", "name", name, env=env).returncode, 0)
+            result = run_python("paco_cli.py", "name", name + "a", env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("80 characters", result.stderr)
+            saved = Path(home, ".paco", "name").read_text(encoding="utf-8").strip()
+            self.assertEqual(saved, name)
 
     def test_hook_and_name(self):
         with tempfile.TemporaryDirectory() as home:
@@ -134,7 +153,7 @@ class EvalTest(unittest.TestCase):
                 with self.subTest(provider=provider):
                     calls = []
 
-                    def respond(request, timeout):
+                    def respond(request, timeout, calls=calls, provider=provider):
                         data = json.loads(request.data)
                         calls.append((request, data))
                         messages = data["messages"]
@@ -163,6 +182,10 @@ class EvalTest(unittest.TestCase):
                     self.assertEqual(report["results"][0]["status"], "passed")
                     self.assertEqual(report["results"][0]["id"], "T-08")
                     self.assertEqual([data["model"] for _, data in calls], ["voice-model", "judge-model"])
-                    self.assertEqual(calls[0][0].get_header("Authorization"),
-                                     None if provider == "local" else "Bearer test")
+                    for request, _ in calls:
+                        self.assertEqual(request.get_header("Authorization"),
+                                         "Bearer test" if provider == "openai" else None)
+                        self.assertEqual(request.get_header("X-api-key"), "test" if provider == "anthropic" else None)
+                        self.assertEqual(request.get_header("Anthropic-version"),
+                                         "2023-06-01" if provider == "anthropic" else None)
             self.assertEqual(fixtures.read_bytes(), original)

@@ -41,11 +41,12 @@ def make_generator(provider, model, base_url=None):
         key = os.environ.get(key_name)
         if not key:
             raise ValueError(f"{key_name} is required")
-        headers["Authorization"] = f"Bearer {key}"
         if provider == "anthropic":
-            headers["anthropic-version"] = "2026-10-21"
+            headers["x-api-key"] = key
+            headers["anthropic-version"] = "2023-06-01"
             endpoint = "https://api.anthropic.com/v1/messages"
         else:
+            headers["Authorization"] = f"Bearer {key}"
             endpoint = "https://api.openai.com/v1/chat/completions"
     opener = build_opener(NoRedirect())
 
@@ -108,7 +109,7 @@ def evaluate(case, persona, generate, judge):
         "status": "passed" if all(check["met"] for check in checks) else "failed",
         "transcript": transcript,
         "checks": [dict(met=check["met"], reason=check["reason"], criterion=criterion)
-                   for criterion, check in zip(criteria, checks)],
+                   for criterion, check in zip(criteria, checks, strict=True)],
     }
 
 

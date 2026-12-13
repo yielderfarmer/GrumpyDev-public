@@ -60,6 +60,11 @@ function faceAt(m: PacoMood, tick: number) {
   return frames[Math.floor(tick / TICKS_PER_FACE) % frames.length] ?? ['', '']
 }
 
+export function animationTime(now: number, since: number) {
+  const elapsed = Math.max(0, now - since)
+  return { elapsed, tick: Math.floor(elapsed / TICK_MS) }
+}
+
 let session = newSession()
 
 function refresh($: EngineInterface, s: Session) {
@@ -77,9 +82,8 @@ function refresh($: EngineInterface, s: Session) {
       await update($, mood, () => nextMood)
     }
 
-    const elapsed = now - s.moodSince
+    const { elapsed, tick } = animationTime(now, s.moodSince)
     const moving = nextMood === 'typing' || nextMood === 'angry'
-    const tick = Math.floor(elapsed / TICK_MS)
     const oldFace = faceAt(nextMood, s.tick)
     const newFace = faceAt(nextMood, tick)
     if (s !== session) return
@@ -106,9 +110,9 @@ function refresh($: EngineInterface, s: Session) {
 
 
 export const register: Register = (on, options) => {
-  const configuredName = typeof options.petName === 'string' ? options.petName.trim() : ''
+  const configuredName = typeof options?.petName === 'string' ? options.petName.trim() : ''
   const name = configuredName && !/[\p{C}\p{Zl}\p{Zp}]/u.test(configuredName)
-    ? configuredName.slice(0, 80)
+    ? Array.from(configuredName).slice(0, 80).join('')
     : 'Paco'
   on('session.start', async ($, e, next) => {
     session.timer?.cancel()
