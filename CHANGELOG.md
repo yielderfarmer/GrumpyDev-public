@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Validate the native pet manifest and all 57 atlas frames in CI.
+- Reduce the bundled WebP size with high-quality encoding and preserve its alpha channel. Regenerate the repository preview from the shipped atlas.
+- Build both portable ZIPs and SHA-256 checksums automatically on version tag pushes.
+
+## 0.3.1-beta.2
+
+- Includes the lossless native Paco atlas, its manifest, an animated preview and a downloadable native pet ZIP.
+
 ## 0.3.1
 
 - Uses the same burnout defaults in the skill, output style, plugin settings, installer and project adapters. Gentler settings and serious mode are still available.
@@ -11,7 +21,7 @@
 - Retains the Claude Code animated pet and tone settings, with the custom name from main available in the standalone pet and status line.
 - Behavioural reasoning and philosophical modules inspired by Dostoevsky and Kafka.
 - 54 approved examples and two rejected Claude regression examples.
-- Native pet integration notes. The downloadable candidate omits artwork pending redistribution confirmation.
+- Adds native pet integration notes. The 0.3.0 candidate shipped the persona and integration instructions.
 - Includes structural checks and 22 persona scenarios for interactive evaluation.
 
 ## 0.2.0

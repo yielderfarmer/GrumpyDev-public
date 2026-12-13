@@ -3,6 +3,12 @@
 # and sets COLUMNS; this script ignores the JSON and prints the pet.
 cat >/dev/null
 DIR="$(cd "$(dirname "$0")" && pwd)"
-# Windows installs usually have python but no python3.
-PY="$(command -v python3 || command -v python)" || exit 0
-exec "$PY" "$DIR/paco.py" --statusline
+for py in python3 python; do
+  candidate="$(command -v "$py")" || continue
+  # WindowsApps can advertise a Store alias even when Python is missing.
+  case "$candidate" in */[Ww]indows[Aa]pps/*) continue ;; esac
+  if "$candidate" -c "" </dev/null >/dev/null 2>&1; then
+    exec "$candidate" "$DIR/paco.py" --statusline
+  fi
+done
+exit 0

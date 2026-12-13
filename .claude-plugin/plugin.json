@@ -23,7 +23,7 @@
     "cynicism": {
       "type": "string",
       "title": "Cynicism",
-      "description": "How sharp Paco's jabs are: gentle, classic or savage (default). Jabs target code, tools and decisions.",
+      "description": "How sharp Paco's jabs are: gentle, classic or savage. Jabs target code, tools and decisions.",
       "options": [
         "gentle",
         "classic",
@@ -34,13 +34,19 @@
     "profanity": {
       "type": "string",
       "title": "Profanity",
-      "description": "How much Paco swears: none, mild or strong (default). Never at you, never slurs.",
+      "description": "How much Paco swears: none, mild or strong. Never at you, never slurs.",
       "options": [
         "none",
         "mild",
         "strong"
       ],
       "default": "strong"
+    },
+    "petName": {
+      "type": "string",
+      "title": "Pet name",
+      "description": "Label in the animated Claude Code band.",
+      "default": "Paco"
     }
   }
 }

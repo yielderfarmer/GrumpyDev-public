@@ -14,6 +14,7 @@ Environment:
   PACO_STATUSLINE       "multi" for a three-line status line, else one line
   COLUMNS               terminal width, set by Claude Code for status lines
 """
+import math
 import os
 import sys
 import time
@@ -55,9 +56,10 @@ def mood_path():
 
 def sleep_after():
     try:
-        return max(0.0, float(os.environ.get("PACO_SLEEP_AFTER", DEFAULT_SLEEP_AFTER)))
+        seconds = float(os.environ.get("PACO_SLEEP_AFTER", DEFAULT_SLEEP_AFTER))
     except ValueError:
         return float(DEFAULT_SLEEP_AFTER)
+    return max(0.0, seconds) if math.isfinite(seconds) else float(DEFAULT_SLEEP_AFTER)
 
 
 def read_mood(path=None, now=None, idle_limit=None):
@@ -91,7 +93,7 @@ def frame(mood, t):
 
 
 def char_width(ch):
-    if unicodedata.combining(ch):
+    if unicodedata.category(ch) in ("Cf", "Mn", "Me"):
         return 0
     return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
 
@@ -149,7 +151,9 @@ def render_full(mood, t):
 def main(argv):
     if "--statusline" in argv:
         multi = os.environ.get("PACO_STATUSLINE", "").lower() == "multi"
-        print("\n".join(render_statusline(read_mood(), time.time(), columns(), multi)))
+        rows = render_statusline(read_mood(), time.time(), columns(), multi)
+        if rows:
+            print("\n".join(rows))
         return 0
     if "--once" in argv:
         print("\n".join(render_full(read_mood(), time.time())))
