@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
+- Promotes the beta.3 installer, Claude Code hooks, Paco persona and visual pet to the stable release.
+- Links directly to both stable downloads and keeps the release history available.
 - Retry transient HTTP 429 and 5xx responses in persona evaluation. Report recognized provider error types and codes.
 - Show a case-by-case summary in GitHub Actions, with optional comparison to a previous run.
 - Schedule weekly dependency update PRs for GitHub Actions, Pillow, Ruff and the Claude Code test runner.

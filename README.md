@@ -13,7 +13,7 @@ Independent community project for Codex and Claude Code.
 
 ![Paco's visual pet idling and jumping](pet/paco-preview.gif)
 
-[Find the visual pet ZIP in Releases](https://github.com/yielderfarmer/GrumpyDev-public/releases)
+[Download the visual pet ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/latest/download/Paco-GrumpyDev-native-pet.zip) · [Download the Paco skill ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/latest/download/paco-skill.zip) · [All releases](https://github.com/yielderfarmer/GrumpyDev-public/releases)
 
 ```
  /\_/\
@@ -212,7 +212,7 @@ Use `en` or `es-ES` for one language. Omit the language to export both. The filt
 
 A pushed `v*` tag runs CI, verifies the pet preview, and publishes `Paco-GrumpyDev-native-pet.zip`, `paco-skill.zip` and `SHA256SUMS.txt` on its GitHub Release. Tags with a prerelease suffix publish as prereleases. Run `python package_release.py dist` to build the same packages locally.
 
-The [Releases page](https://github.com/yielderfarmer/GrumpyDev-public/releases) includes the betas and any stable releases. Switch to one-click `releases/latest/download/...` URLs once a stable release is available with both ZIPs. Keep the Releases link for earlier versions and prereleases.
+The direct ZIP links point to the latest stable release. The [Releases page](https://github.com/yielderfarmer/GrumpyDev-public/releases) keeps earlier versions and betas available.
 
 ### Dependency maintenance
 
