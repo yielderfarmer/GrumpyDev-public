@@ -25,3 +25,7 @@ python pet/visual.py --check
 ```
 
 The generator takes the idle and jump cells from the bundled WebP. CI checks the GIF against a fresh render.
+
+### Animation state
+
+The Claude Code band keeps mood and frame in separate reactive values. A mood transition can write both. Claude Code coalesces redraws when updates arrive faster than the redraw limit. The current documented state API writes one value at a time. See [Claude Code's redraw and state guidance](https://code.claude.com/docs/en/plugins/mods/interface#how-often-a-site-can-redraw).

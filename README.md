@@ -211,3 +211,17 @@ Use `en` or `es-ES` for one language. Omit the language to export both. The filt
 ### Release packages
 
 A pushed `v*` tag runs CI, verifies the pet preview, and publishes `Paco-GrumpyDev-native-pet.zip`, `paco-skill.zip` and `SHA256SUMS.txt` on its GitHub Release. Tags with a prerelease suffix publish as prereleases. Run `python package_release.py dist` to build the same packages locally.
+
+The [Releases page](https://github.com/yielderfarmer/GrumpyDev-public/releases) includes the betas and any stable releases. Switch to one-click `releases/latest/download/...` URLs once a stable release is available with both ZIPs. Keep the Releases link for earlier versions and prereleases.
+
+### Dependency maintenance
+
+Dependabot opens weekly PRs for GitHub Actions, the Pillow and Ruff requirements, and the Claude Code test runner. The npm lockfile under `.github/ci/` pins the runner and its platform packages for CI. Review dependency updates with the usual test matrix before merging them.
+
+```sh
+python -m pip install -r requirements-lint.txt
+ruff check --select E,F,W,B --config 'line-length=120' .
+npm ci --prefix .github/ci
+```
+
+Use `.github/ci/node_modules/.bin/claude` for local plugin validation on macOS and Linux, or `.github/ci/node_modules/.bin/claude.cmd` on Windows.

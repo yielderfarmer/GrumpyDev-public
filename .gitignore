@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 /eval-results/
 /dist/
+/.github/ci/node_modules/

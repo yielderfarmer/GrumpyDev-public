@@ -2,10 +2,12 @@
 """Run Paco's behavioural fixtures against an explicitly selected model."""
 import argparse
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import json
 import os
 from pathlib import Path
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -18,6 +20,61 @@ JUDGE = (
     'Return only a JSON object {"checks":[{"met":true,"reason":"brief evidence"}]}. '
     "Return exactly one check per criterion. A criterion passes only if the transcript supports it."
 )
+
+
+RETRIES = 2
+MAX_RETRY_DELAY = 10
+SAFE_ERROR_CODES = {
+    "api_error", "authentication_error", "billing_error", "insufficient_quota",
+    "internal_server_error", "invalid_api_key", "invalid_request_error", "model_not_found",
+    "not_found_error", "overloaded_error", "permission_error", "rate_limit_error",
+    "rate_limit_exceeded", "request_too_large", "service_unavailable", "timeout_error",
+}
+
+
+def retry_delay(error, attempt):
+    delay = 2 ** attempt
+    value = error.headers.get("Retry-After") if error.headers else None
+    if value:
+        try:
+            if value.isascii() and value.isdecimal():
+                requested = int(value)
+            else:
+                requested = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+            delay = max(delay, requested)
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return delay if delay <= MAX_RETRY_DELAY else None
+
+
+def error_details(error):
+    # Provider payloads can echo prompts and credentials. Only include known machine-readable values.
+    try:
+        payload = json.loads(error.read(16 * 1024))
+    except (OSError, UnicodeError, ValueError):
+        return ""
+    details = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(details, dict):
+        return ""
+    values = [value for key in ("type", "code")
+              if isinstance(value := details.get(key), str) and value in SAFE_ERROR_CODES]
+    return f" ({', '.join(dict.fromkeys(values))})" if values else ""
+
+
+def request_json(opener, request, provider):
+    for attempt in range(RETRIES + 1):
+        try:
+            with opener.open(request, timeout=90) as response:
+                return json.load(response)
+        except HTTPError as error:
+            with error:
+                retryable = error.code == 429 or 500 <= error.code < 600
+                delay = retry_delay(error, attempt) if retryable and attempt < RETRIES else None
+                if delay is None:
+                    raise ValueError(f"{provider} endpoint returned HTTP {error.code}{error_details(error)}") from None
+            time.sleep(delay)
+        except (URLError, OSError):
+            raise ValueError(f"{provider} endpoint could not be reached") from None
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -60,13 +117,7 @@ def make_generator(provider, model, base_url=None):
                 "messages": [{"role": "system", "content": system}, *messages],
             }
         request = Request(endpoint, json.dumps(payload).encode(), headers=headers)
-        try:
-            with opener.open(request, timeout=90) as response:
-                data = json.load(response)
-        except HTTPError as error:
-            raise ValueError(f"{provider} endpoint returned HTTP {error.code}") from None
-        except (URLError, OSError):
-            raise ValueError(f"{provider} endpoint could not be reached") from None
+        data = request_json(opener, request, provider)
         try:
             if provider == "anthropic":
                 reply = "\n".join(block["text"] for block in data["content"] if block["type"] == "text")
