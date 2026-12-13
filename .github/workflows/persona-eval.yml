@@ -67,7 +67,7 @@ jobs:
           args=(eval-results)
           if [ -n "$BASELINE_RUN" ]; then args+=(--baseline eval-baseline); fi
           python tests/summarize_eval.py "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: paco-eval
