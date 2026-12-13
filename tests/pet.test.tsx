@@ -122,7 +122,8 @@ test('starting again clears a previous angry reaction', async ($, on) => {
 
 test('the band registers without configured options', () => {
   const events: string[] = []
-  register(((event: string) => { events.push(event) }) as Parameters<typeof register>[0],
+  const recordEvent = (event: string) => { events.push(event) }
+  register(recordEvent as unknown as Parameters<typeof register>[0],
     undefined as unknown as Parameters<typeof register>[1])
   expect(events).toContain('ui.render')
 })
