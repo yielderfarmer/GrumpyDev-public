@@ -13,7 +13,7 @@ Independent community project for Codex and Claude Code.
 
 ![Paco's visual pet idling and jumping](pet/paco-preview.gif)
 
-[Find the visual pet ZIP in Releases](https://github.com/yielderfarmer/GrumpyDev-public/releases)
+[Download the visual pet ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/latest/download/Paco-GrumpyDev-native-pet.zip) · [Download the Paco skill ZIP](https://github.com/yielderfarmer/GrumpyDev-public/releases/latest/download/paco-skill.zip) · [All releases](https://github.com/yielderfarmer/GrumpyDev-public/releases)
 
 ```
  /\_/\
@@ -211,3 +211,17 @@ Use `en` or `es-ES` for one language. Omit the language to export both. The filt
 ### Release packages
 
 A pushed `v*` tag runs CI, verifies the pet preview, and publishes `Paco-GrumpyDev-native-pet.zip`, `paco-skill.zip` and `SHA256SUMS.txt` on its GitHub Release. Tags with a prerelease suffix publish as prereleases. Run `python package_release.py dist` to build the same packages locally.
+
+The direct ZIP links point to the latest stable release. The [Releases page](https://github.com/yielderfarmer/GrumpyDev-public/releases) keeps earlier versions and betas available.
+
+### Dependency maintenance
+
+Dependabot opens weekly PRs for GitHub Actions, the Pillow and Ruff requirements, and the Claude Code test runner. The npm lockfile under `.github/ci/` pins the runner and its platform packages for CI. Review dependency updates with the usual test matrix before merging them.
+
+```sh
+python -m pip install -r requirements-lint.txt
+ruff check --select E,F,W,B --config 'line-length=120' .
+npm ci --prefix .github/ci
+```
+
+Use `.github/ci/node_modules/.bin/claude` for local plugin validation on macOS and Linux, or `.github/ci/node_modules/.bin/claude.cmd` on Windows.

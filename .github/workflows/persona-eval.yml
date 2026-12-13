@@ -20,8 +20,13 @@ on:
         description: Run just this case ID (leave blank for all 42)
         type: string
 
+      baseline_run_id:
+        description: Optional Persona evaluation run ID to compare against
+        type: string
+
 permissions:
   contents: read
+  actions: read
 
 jobs:
   evaluate:
@@ -45,6 +50,23 @@ jobs:
           if [ -n "$JUDGE_MODEL" ]; then args+=(--judge-model "$JUDGE_MODEL"); fi
           if [ -n "$CASE_ID" ]; then args+=(--case "$CASE_ID"); fi
           python tests/eval_persona.py "${args[@]}"
+      - name: Fetch baseline evaluation
+        if: ${{ !cancelled() && inputs.baseline_run_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.baseline_run_id }}
+          name: paco-eval
+          path: eval-baseline
+      - name: Write evaluation summary
+        if: ${{ !cancelled() }}
+        env:
+          BASELINE_RUN: ${{ inputs.baseline_run_id }}
+        run: |
+          args=(eval-results)
+          if [ -n "$BASELINE_RUN" ]; then args+=(--baseline eval-baseline); fi
+          python tests/summarize_eval.py "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

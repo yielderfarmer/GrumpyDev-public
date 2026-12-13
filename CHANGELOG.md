@@ -1,16 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+- Promotes the beta.3 installer, Claude Code hooks, Paco persona and visual pet to the stable release.
+- Links directly to both stable downloads and keeps the release history available.
+- Retry transient HTTP 429 and 5xx responses in persona evaluation. Report recognized provider error types and codes.
+- Show a case-by-case summary in GitHub Actions, with optional comparison to a previous run.
+- Schedule weekly dependency update PRs for GitHub Actions, Pillow, Ruff and the Claude Code test runner.
+
+## 0.3.1-beta.3
 
 - Validate the native pet manifest and all 57 atlas frames in CI.
 - Reduce the bundled WebP size with high-quality encoding and preserve its alpha channel. Regenerate the repository preview from the shipped atlas.
 - Build both portable ZIPs and SHA-256 checksums automatically on version tag pushes.
+- Harden the Windows installer and make Claude Code's mood and tone hooks work without a fixed Python command.
+- Add an optional multi-provider persona evaluator and tone-filtered example exports.
+- Reduce idle pet redraws and align tool failure moods across the animated band and status line.
 
 ## 0.3.1-beta.2
 
 - Includes the lossless native Paco atlas, its manifest, an animated preview and a downloadable native pet ZIP.
 
-## 0.3.1
+## 0.3.1-beta.1
 
 - Uses the same burnout defaults in the skill, output style, plugin settings, installer and project adapters. Gentler settings and serious mode are still available.
 - Restores the original bluntness setting and combines both sets of persona scenarios into one 42-case evaluation suite.
